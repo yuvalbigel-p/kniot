@@ -106,7 +106,13 @@ export function subscribe(hid: string, apply: Apply) {
     // Until the server has answered once this session, the offline cache may be empty or partial
     // (cleared by iOS, never filled): keep the local lists (localStorage) instead.
     if (s.metadata.fromCache && !serverSeen) return;
-    const all = s.docs.map((d) => d.data() as ShoppingLine & { list: ListName; order?: number })
+    // Lines added from outside the app (the voice Shortcut) carry no id: the document id is the id.
+    // iOS dictation also prefixes invisible bidi marks, which would break duplicate checks.
+    const all = s.docs.map((d) => {
+      const x = d.data() as ShoppingLine & { list: ListName; order?: number };
+      return { ...x, id: d.id, name: String(x.name ?? '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim(), qty: Number(x.qty) || 1, checked: !!x.checked, oneOff: x.oneOff !== false };
+    })
+      .filter((x) => x.name)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     apply.lists(all.filter((l) => l.list === 'weekly').map(strip), all.filter((l) => l.list === 'monthly').map(strip));
   }, () => { linesLive = false; report(); });

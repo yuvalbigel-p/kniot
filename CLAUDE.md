@@ -57,6 +57,10 @@ Hard rules from the owner (don't regress):
 - `src/ai.ts` (lazy-loaded): camera button on the weekly list → image downscaled to 1600px JPEG → Firebase AI Logic, Gemini Developer API (free tier), model `gemini-3.5-flash` (temperature 0, strict transcription prompt, 45s timeout; flash-lite hallucinated items, 3.6-flash too slow on free tier), JSON schema `[{name, qty}]`. Hebrew prompt: always Hebrew, one item per line, quantities parsed, ignore headings/בס״ד.
 - App Check is enforced on AI Logic: web app registered with Fraud Defense (reCAPTCHA Enterprise) site key for `yuvalbigel-p.github.io`. Calls only work from the live site (not localhost/preview).
 
+## Voice Shortcut (iOS)
+
+- An iOS Shortcut ("Add groceries", Hebrew dictation) POSTs to the Firestore REST API: `households/{hid}/lines?key=<apiKey>` with fields name, qty, checked, oneOff, list='weekly', order=9999999999999 — no `id` and no documentId. The app treats the Firestore document id as the line id and strips bidi marks (U+200F etc.) that dictation adds. Keep that tolerance in `subscribe`.
+
 ## Testing notes
 
 - Unit tests cover logic only. UI was verified with playwright-core driving system Chrome against `npx vite preview` (not committed); there is no way to test on a real iPhone from here, so be explicit about that when reporting.
