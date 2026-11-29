@@ -433,3 +433,23 @@ html.drag-on, html.drag-on * { -webkit-user-select: none; user-select: none; cur
 .c-gap { background: var(--accent-bg); color: var(--accent-strong); border: 0; border-radius: 8px; padding: 1px 7px; font: inherit; font-weight: 600; font-size: 12px; }
 .c-ok { color: var(--ok); font-weight: 600; }
 .row.check1.ok .iname { color: var(--ink-soft); }
+
+/* ---- voice add ---- */
+.home-card.primary { padding: 0; }
+.home-card.primary .hc-link { flex: 1; display: flex; align-items: center; gap: 14px; padding: 16px; padding-inline-end: 6px; text-decoration: none; color: inherit; min-inline-size: 0; }
+.hc-mic { flex-shrink: 0; inline-size: 52px; block-size: 52px; margin-inline-end: 14px; border-radius: 50%; border: 0; background: var(--card); color: var(--accent-strong); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-btn); }
+.hc-mic:active { transform: scale(.94); }
+.voice-sheet { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 41; background: var(--card); border-radius: 24px 24px 0 0; padding: 28px 20px calc(24px + var(--safe-b)); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.voice-sheet b { font-size: 17px; }
+.voice-sheet span:not(.spinner) { font-size: 13px; color: var(--ink-soft); }
+.voice-btn { inline-size: 84px; block-size: 84px; border-radius: 50%; border: 0; background: var(--accent-strong); color: var(--on-accent); display: flex; align-items: center; justify-content: center; margin-block-end: 6px; }
+.voice-btn.on { animation: ring 1.4s ease-out infinite; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 var(--accent-bg); } 100% { box-shadow: 0 0 0 22px transparent; } }
+.spinner.big { inline-size: 44px; block-size: 44px; border-width: 4px; color: var(--accent-strong); margin-block: 20px 6px; }
+@media (prefers-reduced-motion: reduce) { .voice-btn.on { animation: none; } }
+
+.hc-actions { display: flex; gap: 8px; margin-inline-end: 14px; animation: pop .18s ease-out; }
+.hc-actions .hc-mic { margin-inline-end: 0; inline-size: 48px; block-size: 48px; }
+@keyframes pop { from { transform: scale(.8); opacity: 0; } }
+.home-card.primary .hc-mic svg { color: var(--accent-strong); }
+.home-card.primary .hc-actions { flex-direction: row; gap: 8px; }

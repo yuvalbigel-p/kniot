@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { nanoid } from '../logic/id';
+import { mergeItems } from '../logic/merge';
 import { useStore } from '../store';
 import { addOneOff, finishShop, progress } from '../logic/shopping';
 import { FinishButton } from './Shop';
@@ -18,18 +18,7 @@ export function QuickScreen() {
       const { scanList } = await import('../ai');
       const items = await scanList(file);
       let added = 0;
-      setQuick((p) => {
-        const key = (n: string) => n.trim().replace(/\s+/g, ' ').toLowerCase();
-        const lines = p.lines.map((l) => ({ ...l }));
-        for (const it of items) {
-          const ex = lines.find((l) => key(l.name) === key(it.name));
-          if (ex) { if (ex.checked) { ex.checked = false; added++; } continue; }
-          lines.push({ id: nanoid(8), name: it.name.trim(), qty: it.qty, checked: false, oneOff: true });
-          added++;
-        }
-        const seen = new Set<string>();
-        return { ...p, lines: lines.filter((l) => { const k = key(l.name); if (seen.has(k)) return false; seen.add(k); return true; }) };
-      });
+      setQuick((p) => { const r = mergeItems(p, items); added = r.added; return r.list; });
       showToast(items.length === 0 ? 'לא נמצאו פריטים בתמונה' : added ? `נוספו ${added} פריטים מהתמונה` : 'כל הפריטים כבר ברשימה');
     } catch (e) {
       console.warn('[kniot] scan', e);
