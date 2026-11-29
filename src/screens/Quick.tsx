@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { mergeItems } from '../logic/merge';
+import { VoiceSheet } from './Voice';
 import { useStore } from '../store';
 import { addOneOff, finishShop, progress } from '../logic/shopping';
 import { FinishButton } from './Shop';
@@ -10,6 +11,7 @@ import { HomeButton, Menu, Stepper, Svg } from '../components';
 export function QuickScreen() {
   const { quick, setQuick, askConfirm, showToast } = useStore();
   const [scanning, setScanning] = useState(false);
+  const [voice, setVoice] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const onPhoto = async (file: File | undefined) => {
     if (!file || scanning) return;
@@ -76,7 +78,17 @@ export function QuickScreen() {
               <Svg size={20}><circle cx="5" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="19" cy="12" r="1.4" fill="currentColor" /></Svg>
             </button></div>
         </div>
-        <h1 className="title">לקנייה</h1>
+        <div className="title-row">
+          <h1 className="title">לקנייה</h1>
+          <div className="title-actions">
+            <button className={`round-btn${scanning ? ' busy' : ''}`} aria-label="הוספה מתמונה של רשימה" disabled={scanning} onClick={() => fileRef.current?.click()}>
+              <Svg size={22}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Svg>
+            </button>
+            <button className="round-btn" aria-label="הוספה בקול" disabled={scanning} onClick={() => setVoice(true)}>
+              <Svg size={22}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></Svg>
+            </button>
+          </div>
+        </div>
         <p className="sub" aria-live="polite">{done} מתוך {total} נקנה</p>
         <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><div style={{ inlineSize: `${ratio * 100}%` }} /></div>
       </header>
@@ -86,9 +98,6 @@ export function QuickScreen() {
       <form className="quick top" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input ref={inputRef} className="field" value={val} onChange={(e) => setVal(e.target.value)} placeholder="הוספת פריט…" aria-label="פריט חדש" />
         <button className="add" type="submit" aria-label="הוספה" onPointerDown={(e) => e.preventDefault()}>+</button>
-        <button type="button" className={`add photo${scanning ? ' busy' : ''}`} aria-label="הוספה מתמונה של רשימה" disabled={scanning} onClick={() => fileRef.current?.click()}>
-          <Svg size={22}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Svg>
-        </button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onPhoto(e.target.files?.[0])} />
       </form>
       <div className="scroll">
@@ -128,6 +137,7 @@ export function QuickScreen() {
         {scanning && [0, 1, 2].map((i) => <div key={i} className="line skeleton" aria-hidden="true"><i /><i /></div>)}
       </div>
       {done > 0 && <FinishButton done={done} total={total} onClick={finish} />}
+      {voice && <VoiceSheet onClose={() => setVoice(false)} />}
     </div>
   );
 }

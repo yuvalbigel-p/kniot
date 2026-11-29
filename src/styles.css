@@ -453,3 +453,10 @@ html.drag-on, html.drag-on * { -webkit-user-select: none; user-select: none; cur
 @keyframes pop { from { transform: scale(.8); opacity: 0; } }
 .home-card.primary .hc-mic svg { color: var(--accent-strong); }
 .home-card.primary .hc-actions { flex-direction: row; gap: 8px; }
+
+/* weekly list: photo + voice next to the title */
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title-actions { display: flex; gap: 8px; }
+.round-btn { inline-size: 46px; block-size: 46px; border-radius: 50%; border: var(--bw) solid var(--line); background: var(--card); color: var(--accent-strong); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-btn); }
+.round-btn:active { transform: scale(.94); }
+.round-btn.busy svg { animation: pulse 1s ease-in-out infinite; }
