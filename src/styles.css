@@ -460,3 +460,11 @@ html.drag-on, html.drag-on * { -webkit-user-select: none; user-select: none; cur
 .round-btn { inline-size: 46px; block-size: 46px; border-radius: 50%; border: var(--bw) solid var(--line); background: var(--card); color: var(--accent-strong); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-btn); }
 .round-btn:active { transform: scale(.94); }
 .round-btn.busy svg { animation: pulse 1s ease-in-out infinite; }
+
+/* weekly add field: photo + voice icons inside the field (end side) */
+.quick .field-wrap { flex: 1; position: relative; display: flex; min-inline-size: 0; }
+.quick .field-wrap .field { flex: 1; padding-inline-end: 92px; }
+.field-icons { position: absolute; inset-block: 0; inset-inline-end: 4px; display: flex; align-items: center; }
+.field-icons button { inline-size: 42px; block-size: 42px; border: 0; background: none; color: var(--accent-strong); display: flex; align-items: center; justify-content: center; border-radius: 10px; }
+.field-icons button:active { background: var(--accent-bg); }
+.field-icons button.busy svg { animation: pulse 1s ease-in-out infinite; }
