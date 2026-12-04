@@ -38,11 +38,12 @@ export async function hashPin(pin: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** PIN -> household id, or null if the PIN is unknown. Throws when offline. */
-export async function resolvePin(pin: string): Promise<string | null> {
-  const snap = await getDocFromServer(doc(db(), 'pins', await hashPin(pin)));
+/** PIN -> household id (+ the PIN's hash, which tells whose phone it is), or null if unknown. Throws when offline. */
+export async function resolvePin(pin: string): Promise<{ hid: string; hash: string } | null> {
+  const hash = await hashPin(pin);
+  const snap = await getDocFromServer(doc(db(), 'pins', hash));
   const hid = snap.exists() ? snap.get('hid') : null;
-  return typeof hid === 'string' && hid.length >= 24 ? hid : null;
+  return typeof hid === 'string' && hid.length >= 24 ? { hid, hash } : null;
 }
 
 const hh = (hid: string) => doc(db(), 'households', hid);

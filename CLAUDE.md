@@ -64,7 +64,7 @@ Hard rules from the owner (don't regress):
 ## Heads-up notifications (Web Push)
 
 - Weekly items can be "sent" (💬 button; `sent: true` on the line). חלב/לחם are marked automatically when added (`AUTO_NOTIFY` in `src/push.ts`, applied in the store's `setQuick`). The store's weekly push callback calls `notify(hid, item, 'need')` when a line becomes sent, and `'bought'` when a sent line gets checked. Only this phone's own edits trigger it (remote snapshots don't).
-- Each phone opts in once: home → "התראות" → who am I (יובל / איולת) → permission → `pushManager.subscribe` (VAPID public key in `push.ts`) → saved as `households/{hid}.push.<who>` = JSON `{name, sub}`. iOS: works only in the home-screen app.
+- Each phone opts in once: home → "התראות" → permission (who is on the phone comes from its PIN: `PIN_OWNER` hash→who in `push.ts`, set at PIN entry; phones that joined earlier type their PIN once in that sheet) → `pushManager.subscribe` (VAPID public key in `push.ts`) → saved as `households/{hid}.push.<who>` = JSON `{name, sub}`. iOS: works only in the home-screen app.
 - Service worker: `public/push-sw.js`, imported via `workbox.importScripts`. Shows the notification; tap opens `#/quick`.
 - Sender: Cloudflare Worker `kniot-push` (account yuvalbigel@gmail.com, https://kniot-push.yuvalbigel.workers.dev). POST `{hid, item, kind}` → reads the household's `push` map via Firestore REST → sends "<name>, צריך לקנות <item>" (or "✓ <item> נקנה", same tag `need-<item>` so it replaces) to every saved phone. Source: `cloudflare/kniot-push.js`. Env: `VAPID_PUBLIC` (plain), `VAPID_PRIVATE` (secret; not in the repo). Deployed via the dashboard API.
 - Not covered: items added by the iOS voice Shortcut don't notify (they bypass the app).

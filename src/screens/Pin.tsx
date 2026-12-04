@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { resolvePin } from '../sync';
+import { setMe, whoFromPinHash } from '../push';
 
 /** One-time setup per phone: the shared PIN unlocks the household. */
 export function PinScreen() {
@@ -12,8 +13,8 @@ export function PinScreen() {
     if (pin.length < 4 || busy) return;
     setBusy(true); setErr('');
     try {
-      const hid = await resolvePin(pin);
-      if (hid) setHid(hid); else { setErr('הקוד לא נכון'); setPin(''); }
+      const r = await resolvePin(pin);
+      if (r) { const who = whoFromPinHash(r.hash); if (who) setMe(who); setHid(r.hid); } else { setErr('הקוד לא נכון'); setPin(''); }
     } catch {
       setErr('אין חיבור לאינטרנט. נסו שוב.');
     } finally { setBusy(false); }

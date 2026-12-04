@@ -15,6 +15,14 @@ const norm = (s: string) => s.replace(/[‎‏‪-‮⁦-⁩]/g, '').trim().repl
 export const isAuto = (name: string) => AUTO_NOTIFY.includes(norm(name));
 
 const ME = 'kaniyot.me.v1';
+/** Who is on this phone, from the PIN it used (sha256("kniot:"+pin), as in sync.ts). Hashes only, never PINs. */
+const PIN_OWNER: Record<string, Who> = {
+  d6431c827664cbd47c217b64982b085109966b6abaad0a0189df3b8c650c42b2: 'yuval',
+  '27f6d3dee0e05a47ead78251f47a207a9d8828ebd3ae2da99ef9e31a95531522': 'ayelet',
+};
+export const whoFromPinHash = (hash: string): Who | null => PIN_OWNER[hash] ?? null;
+export const setMe = (who: Who) => { try { localStorage.setItem(ME, who); } catch { /* ignore */ } };
+export const nameOf = (who: Who) => PEOPLE.find((p) => p.id === who)!.name;
 export const getMe = (): Who | null => { try { const v = localStorage.getItem(ME); return v === 'yuval' || v === 'ayelet' ? v : null; } catch { return null; } };
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -32,7 +40,7 @@ export async function enablePush(hid: string, who: Who): Promise<'on' | 'denied'
   const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(VAPID_PUBLIC) });
   const name = PEOPLE.find((p) => p.id === who)!.name;
   await updateDoc(doc(db(), 'households', hid), { [`push.${who}`]: JSON.stringify({ name, sub: sub.toJSON() }) });
-  try { localStorage.setItem(ME, who); } catch { /* ignore */ }
+  setMe(who);
   return 'on';
 }
 
