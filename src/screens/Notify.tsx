@@ -33,7 +33,7 @@ export function NotifySheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet title="התראות" onClose={onClose}>
-      <p className="note">כשמסמנים פריט ברשימה השבועית ב־💬, שני הטלפונים מקבלים: ״יובל, צריך לקנות חלב״. {AUTO_NOTIFY.join(' ו')} נשלחים אוטומטית. כשמישהו קונה, ההתראה מתחלפת ב־״✓ נקנה״.</p>
+      <p className="note">כשמסמנים פריט ברשימה השבועית ב־💬, שני הטלפונים מקבלים: ״יובב, צריך לקנות חלב״. {AUTO_NOTIFY.join(' ו')} נשלחים אוטומטית. כשמישהו קונה, ההתראה מתחלפת ב־״✓ נקנה״.</p>
       {!isStandalone() && <p className="err-text">התראות עובדות רק מהאפליקציה שעל מסך הבית.</p>}
       {who ? (
         <p className="note"><b>הטלפון של {nameOf(who)}</b>{state === 'on' ? ' · ✓ התראות פעילות' : ''}</p>

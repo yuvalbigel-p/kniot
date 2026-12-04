@@ -6,7 +6,7 @@ import { db } from './sync';
 
 export const WORKER = 'https://kniot-push.yuvalbigel.workers.dev/';
 const VAPID_PUBLIC = 'BBifw5e7kwtIn_dALABgGr-nXbtEqAgyryXouCwx_tKCwS6N9Zb6y1mMVsYKv3NiAKW_89lqTWH_IEinUlz56g8';
-export const PEOPLE = [{ id: 'yuval', name: 'יובל' }, { id: 'ayelet', name: 'איולת' }] as const;
+export const PEOPLE = [{ id: 'yuval', name: 'יובב' }, { id: 'ayelet', name: 'איולת' }] as const;
 export type Who = (typeof PEOPLE)[number]['id'];
 
 /** Items that always send a heads-up when added. */
