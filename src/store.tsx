@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { CheckMeta, Counts, ShouldList, ShoppingList, Tab, UiState } from './logic/types';
 import { KEYS, consumeCorruption, load, save, useStoredState } from './storage';
 import { isCheckMeta, isCounts, isShouldList, isShoppingList, isUiState } from './logic/validate';
+import { isAuto, notify } from './push';
 import { dailyBackup, join, pusher, reconnectOnResume, subscribe, type Pusher, type SyncState } from './sync';
 
 export interface ToastMsg { id: number; text: string; action?: { label: string; run: () => void } }
@@ -78,9 +79,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [counts, setCounts, applyCounts, countsRef] = useSynced<Counts>(KEYS.counts, () => ({}), isCounts, (_, v) => p()?.counts(v));
   const [checkMeta, setCheckMeta, applyCheck, checkRef] = useSynced<CheckMeta>(KEYS.check, () => ({ savedAt: null, dirty: false }), isCheckMeta, (_, v) => p()?.check(v));
   const [shop, setShop, applyShop, shopRef] = useSynced<ShoppingList>(KEYS.shop, emptyShop, isShoppingList, (a, b) => p()?.lines('monthly', a.lines, b.lines));
-  const [quick, setQuick, applyQuick, quickRef] = useSynced<ShoppingList>(KEYS.quick, emptyShop, isShoppingList, (a, b) => p()?.lines('weekly', a.lines, b.lines));
+  const hidRef = useRef<string | null>(null);
+  const [quick, setQuickBase, applyQuick, quickRef] = useSynced<ShoppingList>(KEYS.quick, emptyShop, isShoppingList, (a, b) => {
+    p()?.lines('weekly', a.lines, b.lines);
+    // heads-up notifications for this phone's own edits (remote changes never pass through here)
+    const h = hidRef.current;
+    if (!h) return;
+    const before = new Map(a.lines.map((l) => [l.id, l]));
+    for (const l of b.lines) {
+      const o = before.get(l.id);
+      if (l.sent && !l.checked && !o?.sent) notify(h, l.name, 'need');
+      else if (l.sent && l.checked && o && !o.checked) notify(h, l.name, 'bought');
+    }
+  });
+  /** New weekly items named חלב/לחם are marked to send a heads-up automatically. */
+  const setQuick = useCallback((next: Upd<ShoppingList>) => setQuickBase((prev) => {
+    const v = resolve(next, prev);
+    const old = new Set(prev.lines.map((l) => l.id));
+    return v.lines.some((l) => !old.has(l.id) && !l.sent && isAuto(l.name))
+      ? { ...v, lines: v.lines.map((l) => (!old.has(l.id) && !l.sent && isAuto(l.name) ? { ...l, sent: true } : l)) }
+      : v;
+  }), [setQuickBase]);
   const [ui, setUi] = useStoredState<UiState>(KEYS.ui, () => ({ lastTab: 'should' }), isUiState);
 
+  hidRef.current = hid;
   const setHid = useCallback((h: string) => { save(KEYS.hid, h); setHidRaw(h); }, []);
 
   // connect: join once per phone, then live listeners + daily backup

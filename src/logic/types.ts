@@ -24,6 +24,8 @@ export interface ShoppingLine {
   oneOff: boolean;
   /** sort key in the shared list (set by sync) */
   order?: number;
+  /** weekly list: a heads-up notification was sent for it */
+  sent?: boolean;
 }
 export interface ShoppingList { createdAt: string; lines: ShoppingLine[] }
 export type Tab = 'should' | 'check' | 'shop';

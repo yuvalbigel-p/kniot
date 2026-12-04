@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { mergeItems } from '../logic/merge';
 import { VoiceSheet } from './Voice';
+import { pushState } from '../push';
 import { useStore } from '../store';
 import { addOneOff, finishShop, progress } from '../logic/shopping';
 import { FinishButton } from './Shop';
@@ -39,6 +40,11 @@ export function QuickScreen() {
   const toggle = (id: string) => setQuick((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, checked: !l.checked } : l)) }));
   const setQty = (id: string, qty: number) => setQuick((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, qty } : l)) }));
   const [editing, setEditing] = useState<string | null>(null);
+  const sendHeadsUp = (id: string) => {
+    if (pushState() !== 'on') { showToast('קודם מפעילים התראות במסך הבית ← התראות'); return; }
+    setQuick((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, sent: true } : l)) }));
+    showToast('נשלחה התראה לשני הטלפונים');
+  };
   const cancelEdit = useRef(false);
   const rename = (id: string, raw: string) => {
     const name = raw.trim().replace(/\s+/g, ' ');
@@ -109,7 +115,7 @@ export function QuickScreen() {
         )}
         {total === 0 && !scanning && <div className="empty"><h2>הרשימה ריקה</h2><p>הוסיפו פריטים בשדה למעלה. כל מה שחסר במהלך השבוע.</p></div>}
         <section className={quick.lines.length ? "list-card" : ""} aria-label="פריטים">
-          {quick.lines.map((l) => (
+          {[...quick.lines.filter((l) => l.sent && !l.checked), ...quick.lines.filter((l) => !(l.sent && !l.checked))].map((l) => (
             <div id={`line-${l.id}`} className={`line${l.checked ? ' done' : ''}${flash === l.id ? ' flash' : ''}`} key={l.id}>
               <div className="lrow">
                 <label className="chk-hit"><input type="checkbox" className="chk" aria-label={`סימון ${l.name}`} checked={l.checked} onChange={() => toggle(l.id)} /></label>
@@ -126,7 +132,13 @@ export function QuickScreen() {
                 ) : (
                   <button type="button" className="lname" aria-label={`עריכת ${l.name}`} onClick={() => setEditing(l.id)}>{l.name}</button>
                 )}
+                {l.sent && !l.checked && <span className="sent-chip" aria-label="נשלחה התראה"><Svg size={13}><path d="M4 5h16v11H9l-5 4z" /></Svg>נשלח</span>}
               </div>
+              {!l.sent && !l.checked && (
+                <button className="icon-btn send-btn" aria-label={`שליחת התראה על ${l.name}`} onClick={() => sendHeadsUp(l.id)}>
+                  <Svg size={19}><path d="M4 5h16v11H9l-5 4z" /></Svg>
+                </button>
+              )}
               <Stepper compact value={l.qty} min={1} label={`כמות ${l.name}`} onChange={(n) => setQty(l.id, n)} />
               <button className="icon-btn" style={{ margin: 0 }} aria-label={`הסרת ${l.name}`} onClick={() => remove(l.id)}>
                 <Svg size={18}><path d="M6 6l12 12M18 6L6 18" /></Svg>

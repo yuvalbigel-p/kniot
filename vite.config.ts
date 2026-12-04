@@ -11,7 +11,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'], navigateFallback: `${base}index.html` },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'], navigateFallback: `${base}index.html`, importScripts: ['push-sw.js'] },
       manifest: {
         name: 'קניות',
         short_name: 'קניות',

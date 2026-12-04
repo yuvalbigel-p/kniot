@@ -7,6 +7,8 @@ import { ShareIcon, Svg } from '../components';
 import { progress } from '../logic/shopping';
 import { when } from '../logic/when';
 import { BusySheet, VoiceSheet } from './Voice';
+import { NotifySheet } from './Notify';
+import { pushState } from '../push';
 import { mergeItems } from '../logic/merge';
 
 const Chev = () => <Svg size={18}><path d="M15 6l-6 6 6 6" /></Svg>;
@@ -17,6 +19,7 @@ export function WelcomeScreen() {
   const [theme, setTheme] = useState(loadTheme);
   const [skinsOpen, setSkinsOpen] = useState(false);
   const [voice, setVoice] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (!quickOpen) return; const t = window.setTimeout(() => setQuickOpen(false), 6000); return () => window.clearTimeout(t); }, [quickOpen]);
@@ -109,6 +112,7 @@ export function WelcomeScreen() {
         </div>
         <div className="home-links">
           {should && <a className="link-btn" href="#/should">עריכת מה צריך</a>}
+          <button className="link-btn" onClick={() => setNotifyOpen(true)}>התראות{pushState() === 'on' ? ' ✓' : ''}</button>
           <button className="link-btn" aria-expanded={skinsOpen} aria-controls="skin-grid" onClick={() => setSkinsOpen((v) => !v)}>{skinsOpen ? 'הסתרת עיצובים' : 'עיצוב'}</button>
         </div>
         <div className="skins">
@@ -132,6 +136,7 @@ export function WelcomeScreen() {
         )}
       </div>
       {voice && <VoiceSheet onClose={() => setVoice(false)} />}
+      {notifyOpen && <NotifySheet onClose={() => setNotifyOpen(false)} />}
       {busy && <BusySheet text="קורא את הרשימה מהתמונה…" />}
     </div>
   );

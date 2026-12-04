@@ -468,3 +468,9 @@ html.drag-on, html.drag-on * { -webkit-user-select: none; user-select: none; cur
 .field-icons button { inline-size: 42px; block-size: 42px; border: 0; background: none; color: var(--accent-strong); display: flex; align-items: center; justify-content: center; border-radius: 10px; }
 .field-icons button:active { background: var(--accent-bg); }
 .field-icons button.busy svg { animation: pulse 1s ease-in-out infinite; }
+
+/* heads-up notifications */
+.sent-chip { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 11.5px; font-weight: 500; color: var(--accent-strong); background: var(--accent-bg); border-radius: 8px; padding: 2px 7px; margin-inline-start: 6px; }
+.line .send-btn { inline-size: 36px; color: var(--accent-strong); opacity: .75; margin: 0; }
+.who-row { display: flex; gap: 10px; }
+.who-row .btn { flex: 1; }
