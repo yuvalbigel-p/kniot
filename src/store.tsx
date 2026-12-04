@@ -97,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const v = resolve(next, prev);
     const old = new Set(prev.lines.map((l) => l.id));
     return v.lines.some((l) => !old.has(l.id) && !l.sent && isAuto(l.name))
-      ? { ...v, lines: v.lines.map((l) => (!old.has(l.id) && !l.sent && isAuto(l.name) ? { ...l, sent: true } : l)) }
+      ? { ...v, lines: v.lines.map((l) => (!old.has(l.id) && !l.sent && isAuto(l.name) ? { ...l, sent: true, sentAt: Date.now() } : l)) }
       : v;
   }), [setQuickBase]);
   const [ui, setUi] = useStoredState<UiState>(KEYS.ui, () => ({ lastTab: 'should' }), isUiState);

@@ -26,6 +26,8 @@ export interface ShoppingLine {
   order?: number;
   /** weekly list: a heads-up notification was sent for it */
   sent?: boolean;
+  /** when it was first sent (ms) — the daily 16:30 reminder counts days from here */
+  sentAt?: number;
 }
 export interface ShoppingList { createdAt: string; lines: ShoppingLine[] }
 export type Tab = 'should' | 'check' | 'shop';

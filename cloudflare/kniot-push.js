@@ -1,7 +1,8 @@
 // kniot-push — Cloudflare Worker that sends "heads-up" web push notifications to both phones.
-// POST { hid, item, kind: 'need' | 'bought' } -> reads households/{hid}.push (Firestore REST; the hid is the secret)
+// POST { hid, item, kind: 'need' | 'bought' | 'remind-dry' } -> reads households/{hid}.push (Firestore REST; the hid is the secret)
 // and sends "<name>, צריך לקנות <item>" to every saved subscription.
-// Secrets/vars: VAPID_PUBLIC (var), VAPID_PRIVATE (secret).
+// Secrets/vars: VAPID_PUBLIC (var), VAPID_PRIVATE (secret), HIDS (var, comma-separated household ids for the daily 16:30 reminders).
+// Cron triggers: "30 13 * * *" and "30 14 * * *" (UTC).
 const ORIGIN = 'https://yuvalbigel-p.github.io';
 const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/kniot-e1108/databases/(default)/documents/households/';
 const API_KEY = 'AIzaSyChrqSUy8npbv4o5Ea7z0byad1IcnmE1Oo';
@@ -58,6 +59,65 @@ async function sendOne(sub, payload, env) {
 
 const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+const clean = (s) => String(s ?? '').replace(/[‎‏‪-‮⁦-⁩]/g, '').trim().slice(0, 60);
+
+async function phones(hid) {
+  const doc = await fetch(`${FIRESTORE}${hid}?key=${API_KEY}&mask.fieldPaths=push`);
+  if (!doc.ok) return null;
+  const fields = (await doc.json()).fields?.push?.mapValue?.fields ?? {};
+  return Object.entries(fields).map(([who, v]) => ({ who, ...JSON.parse(v.stringValue) }));
+}
+
+/** Send to every phone; `text(name)` builds each phone's message. */
+async function sendAll(hid, item, text, env) {
+  const list = await phones(hid);
+  if (!list) return null;
+  const results = {};
+  for (const { who, name, sub } of list) {
+    try { results[who] = await sendOne(sub, { title: 'קניות', body: text(name), tag: `need-${item}` }, env); }
+    catch (e) { results[who] = String(e).slice(0, 80); }
+  }
+  return results;
+}
+
+/* ---- daily reminders (16:30 Israel time) for sent items nobody ticked yet ---- */
+// day 1 is the original "צריך לקנות"; each later day gets harsher, the last line repeats.
+const LADDER = [
+  (n, i) => `${n}, עדיין צריך לקנות ${i}`, // day 2
+  (n, i) => `${n}, תזכורת שלישית: ${i}`, // day 3
+  (n, i) => `${n}, כבר 4 ימים בלי ${i}`, // day 4
+  (n, i) => `${n}, נו באמת. ${i}.`, // day 5
+  (n, i) => `${n}, זה כבר לא מצחיק. ${i}.`, // day 6
+  (n, i) => `${n}!!! ${i}!!! היום!!!`, // day 7+
+];
+const ilDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d); // YYYY-MM-DD
+const ilHourMin = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const dayNumber = (sentMs, now) => Math.round((Date.parse(ilDate(now)) - Date.parse(ilDate(new Date(sentMs)))) / 86400000) + 1;
+
+async function pending(hid) {
+  const r = await fetch(`${FIRESTORE}${hid}/lines?key=${API_KEY}&pageSize=300`);
+  if (!r.ok) return [];
+  const docs = (await r.json()).documents ?? [];
+  return docs.map((d) => {
+    const f = d.fields ?? {};
+    const sentAt = Number(f.sentAt?.integerValue ?? f.sentAt?.doubleValue ?? NaN);
+    return {
+      name: clean(f.name?.stringValue), list: f.list?.stringValue, sent: f.sent?.booleanValue === true, checked: f.checked?.booleanValue === true,
+      sentAt: Number.isFinite(sentAt) ? sentAt : Date.parse(d.updateTime ?? d.createTime),
+    };
+  }).filter((l) => l.list === 'weekly' && l.sent && !l.checked && l.name);
+}
+
+async function remind(hid, env, now, dry) {
+  const out = [];
+  for (const l of await pending(hid)) {
+    const day = dayNumber(l.sentAt, now);
+    if (day < 2) continue;
+    const msg = LADDER[Math.min(day - 2, LADDER.length - 1)];
+    out.push({ item: l.name, day, example: msg('יובב', l.name), results: dry ? 'dry-run' : await sendAll(hid, l.name, (n) => msg(n, l.name), env) });
+  }
+  return out;
+}
 
 export default {
   async fetch(req, env) {
@@ -65,20 +125,18 @@ export default {
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
     let hid, item, kind;
     try { ({ hid, item, kind } = await req.json()); } catch { return json({ error: 'bad json' }, 400); }
-    item = String(item ?? '').replace(/[‎‏‪-‮⁦-⁩]/g, '').trim().slice(0, 60);
-    if (typeof hid !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(hid) || !item) return json({ error: 'bad request' }, 400);
-    const doc = await fetch(`${FIRESTORE}${hid}?key=${API_KEY}&mask.fieldPaths=push`);
-    if (!doc.ok) return json({ error: 'household' }, 404);
-    const fields = (await doc.json()).fields?.push?.mapValue?.fields ?? {};
-    const results = {};
-    for (const [who, v] of Object.entries(fields)) {
-      try {
-        const { name, sub } = JSON.parse(v.stringValue);
-        const body = kind === 'bought' ? `✓ ${item} נקנה` : `${name}, צריך לקנות ${item}`;
-        // same tag: the 'bought' message replaces the 'need' one on the lock screen
-        results[who] = await sendOne(sub, { title: 'קניות', body, tag: `need-${item}` }, env);
-      } catch (e) { results[who] = String(e).slice(0, 80); }
-    }
-    return json({ ok: true, results });
+    if (typeof hid !== 'string' || !/^[A-Za-z0-9]{24,64}$/.test(hid)) return json({ error: 'bad request' }, 400);
+    if (kind === 'remind-dry') return json({ ok: true, now: ilHourMin(new Date()), reminders: await remind(hid, env, new Date(), true) });
+    item = clean(item);
+    if (!item) return json({ error: 'bad request' }, 400);
+    // same tag: the 'bought' message replaces the 'need' one on the lock screen
+    const results = await sendAll(hid, item, (name) => (kind === 'bought' ? `✓ ${item} נקנה` : `${name}, צריך לקנות ${item}`), env);
+    return results ? json({ ok: true, results }) : json({ error: 'household' }, 404);
+  },
+  // Cron runs at 13:30 and 14:30 UTC; only the one that is 16:30 in Israel (DST-proof) sends.
+  async scheduled(event, env, ctx) {
+    const now = new Date(event.scheduledTime);
+    if (!ilHourMin(now).startsWith('16:')) return;
+    for (const hid of String(env.HIDS ?? '').split(',').map((s) => s.trim()).filter(Boolean)) ctx.waitUntil(remind(hid, env, now, false));
   },
 };

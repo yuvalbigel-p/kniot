@@ -42,7 +42,7 @@ export function QuickScreen() {
   const [editing, setEditing] = useState<string | null>(null);
   const sendHeadsUp = (id: string) => {
     if (pushState() !== 'on') { showToast('קודם מפעילים התראות במסך הבית ← התראות'); return; }
-    setQuick((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, sent: true } : l)) }));
+    setQuick((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, sent: true, sentAt: Date.now() } : l)) }));
     showToast('נשלחה התראה לשני הטלפונים');
   };
   const cancelEdit = useRef(false);
