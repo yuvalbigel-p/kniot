@@ -3,7 +3,7 @@ import { mergeItems } from '../logic/merge';
 import { VoiceSheet } from './Voice';
 import { pushState } from '../push';
 import { useStore } from '../store';
-import { addOneOff, finishShop, progress } from '../logic/shopping';
+import { addOneOff, asNewest, finishShop, progress, weeklyOrder } from '../logic/shopping';
 import { FinishButton } from './Shop';
 import { go } from '../route';
 import { HomeButton, Menu, Stepper, Svg } from '../components';
@@ -34,6 +34,7 @@ export function QuickScreen() {
   const [menu, setMenu] = useState(false);
   const [val, setVal] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const { done, total, ratio } = progress(quick);
 
@@ -56,11 +57,14 @@ export function QuickScreen() {
   const add = () => {
     const r = addOneOff(quick, val);
     if (r.outcome === 'ignored') return;
-    if (r.outcome !== 'highlight') setQuick(r.list);
+    if (r.outcome !== 'highlight') {
+      setQuick(r.outcome === 'unchecked' && r.lineId ? asNewest(r.list, r.lineId) : r.list);
+      scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (r.lineId && r.outcome !== 'added') {
       setFlash(r.lineId);
       window.setTimeout(() => setFlash(null), 1200);
-      document.getElementById(`line-${r.lineId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (r.outcome === 'highlight') document.getElementById(`line-${r.lineId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
     setVal('');
     inputRef.current?.focus();
@@ -106,7 +110,7 @@ export function QuickScreen() {
         <button className="add" type="submit" aria-label="הוספה" onPointerDown={(e) => e.preventDefault()}>+</button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onPhoto(e.target.files?.[0])} />
       </form>
-      <div className="scroll">
+      <div className="scroll" ref={scrollRef}>
         {scanning && (
           <div className="scan-loading" role="status" aria-live="polite">
             <span className="spinner" aria-hidden="true" />
@@ -115,7 +119,7 @@ export function QuickScreen() {
         )}
         {total === 0 && !scanning && <div className="empty"><h2>הרשימה ריקה</h2><p>הוסיפו פריטים בשדה למעלה. כל מה שחסר במהלך השבוע.</p></div>}
         <section className={quick.lines.length ? "list-card" : ""} aria-label="פריטים">
-          {[...quick.lines.filter((l) => l.sent && !l.checked), ...quick.lines.filter((l) => !(l.sent && !l.checked))].map((l) => (
+          {weeklyOrder(quick.lines).map((l) => (
             <div id={`line-${l.id}`} className={`line${l.checked ? ' done' : ''}${flash === l.id ? ' flash' : ''}`} key={l.id}>
               <div className="lrow">
                 <label className="chk-hit"><input type="checkbox" className="chk" aria-label={`סימון ${l.name}`} checked={l.checked} onChange={() => toggle(l.id)} /></label>

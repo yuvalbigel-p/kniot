@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gap } from './gap';
 import { starterShould, emptyShould } from './starter';
-import { addOneOff, buildLines, exportList, finishShop, groupLines, mergeGaps, progress, needsExportConfirm } from './shopping';
+import { mergeItems } from './merge';
+import { addOneOff, asNewest, buildLines, exportList, finishShop, groupLines, mergeGaps, progress, needsExportConfirm, weeklyOrder } from './shopping';
 import { addItem, checkItemName, deleteSection, moveSection, setTarget } from './should';
 import { isShouldList } from './validate';
 import type { ShoppingList } from './types';
@@ -140,5 +141,25 @@ describe('monthly list: save check merges, finish removes bought', () => {
       { id: '2', name: 'b', qty: 1, checked: false, oneOff: true },
     ] };
     expect(finishShop(l).lines.map((x) => x.id)).toEqual(['2']);
+  });
+});
+
+describe('weekly list order', () => {
+  const line = (id: string, x = {}) => ({ id, name: id, qty: 1, checked: false, oneOff: true, ...x });
+  const names = (l: ShoppingList) => weeklyOrder(l.lines).map((x) => x.name);
+  it('shows newest first, sent items pinned, bought items last', () => {
+    const l = { createdAt: '', lines: [line('a'), line('b', { checked: true }), line('c', { sent: true }), line('d'), line('e', { checked: true, sent: true })] };
+    expect(names(l)).toEqual(['c', 'd', 'a', 'e', 'b']);
+    expect(names(addOneOff({ createdAt: '', lines: [line('a'), line('d')] }, 'new').list)).toEqual(['new', 'd', 'a']);
+  });
+  it('a bought item added again becomes the newest', () => {
+    const l = { createdAt: '', lines: [line('a', { checked: true }), line('b')] };
+    expect(names(asNewest(addOneOff(l, 'a').list, 'a'))).toEqual(['a', 'b']);
+  });
+  it('scanned items land on top in the order they were written', () => {
+    const l = { createdAt: '', lines: [line('a', { checked: true }), line('b')] };
+    const r = mergeItems(l, ['x', 'a', 'y', 'x', 'b'].map((name) => ({ name, qty: 1 })));
+    expect(names(r.list)).toEqual(['x', 'a', 'y', 'b']);
+    expect(r.added).toBe(3);
   });
 });

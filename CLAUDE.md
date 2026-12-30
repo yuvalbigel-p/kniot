@@ -13,7 +13,7 @@ Hebrew, RTL, offline-first PWA for one household (Yuval and his partner, two iPh
 
 Home (`#/welcome`) is a status screen: a weekly card on top, a monthly card with two step rows, small links (edit should list, import, themes).
 
-1. **Weekly · מכולת** (`#/quick`, storage key `quick`): an ongoing list both partners add to during the week. Checkbox strikes through; **"סיום קנייה" removes only checked lines** and returns home. Never touches the should list or the monthly list.
+1. **Weekly · מכולת** (`#/quick`, storage key `quick`): an ongoing list both partners add to during the week. Newest items on top (sent heads-ups pinned above them), checked items sink to the bottom (`weeklyOrder`; stored oldest first). Checkbox strikes through; **"סיום קנייה" removes only checked lines** and returns home. Never touches the should list or the monthly list.
 2. **Monthly · סופר** (needs a should list), two steps, each resumes its last state:
    - Step 1 **home check** (`#/check`): counts autosave and mark `check.dirty`; **"שמירה"** merges gaps into the monthly list (`mergeGaps`: update qty in place, add new gaps, drop unbought lines no longer missing, keep one-offs/bought), stamps `check.savedAt`, goes home. "ניקוי" zeroes counts.
    - Step 2 **shopping list** (`#/shop`): "סיום קנייה" removes checked lines, resets counts and `check` meta (next check starts fresh); unbought lines stay as leftovers.
@@ -59,7 +59,7 @@ Hard rules from the owner (don't regress):
 
 ## Voice Shortcut (iOS)
 
-- An iOS Shortcut ("Add groceries", Hebrew dictation) POSTs to the Firestore REST API: `households/{hid}/lines?key=<apiKey>` with fields name, qty, checked, oneOff, list='weekly', order=9999999999999 — no `id` and no documentId. The app treats the Firestore document id as the line id and strips bidi marks (U+200F etc.) that dictation adds. Keep that tolerance in `subscribe`.
+- An iOS Shortcut ("Add groceries", Hebrew dictation) POSTs to the Firestore REST API: `households/{hid}/lines?key=<apiKey>` with fields name, qty, checked, oneOff, list='weekly', order=9999999999999 — no `id` and no documentId. The app treats the Firestore document id as the line id and strips bidi marks (U+200F etc.) that dictation adds. Keep that tolerance in `subscribe`, which also swaps that placeholder order for the current time so later items can sit above it.
 
 ## Heads-up notifications (Web Push)
 

@@ -54,6 +54,19 @@ export function addOneOff(list: ShoppingList, rawName: string): AddResult {
   return { list: { ...list, lines: [...list.lines, line] }, outcome: 'added', lineId: line.id };
 }
 
+/** Weekly list display order (lines are stored oldest first): sent heads-ups pinned, then newest first, bought last. */
+export function weeklyOrder(lines: ShoppingLine[]): ShoppingLine[] {
+  const rank = (l: ShoppingLine) => (l.checked ? 2 : l.sent ? 0 : 1);
+  return [...lines].reverse().sort((a, b) => rank(a) - rank(b));
+}
+
+/** Make a line the newest one (a bought item that was added again). */
+export function asNewest(list: ShoppingList, id: string): ShoppingList {
+  const line = list.lines.find((l) => l.id === id);
+  if (!line) return list;
+  return { ...list, lines: [...list.lines.filter((l) => l.id !== id), { ...line, order: Date.now() }] };
+}
+
 export const progress = (list: ShoppingList) => {
   const total = list.lines.length;
   const done = list.lines.filter((l) => l.checked).length;

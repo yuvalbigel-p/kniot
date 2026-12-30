@@ -30,6 +30,9 @@ export const db = () => (_db ??= initializeFirestore(app, {
   ignoreUndefinedProperties: true,
 }));
 
+/** Placeholder `order` sent by the iOS voice Shortcut, replaced with a real time once the app sees the line. */
+const SHORTCUT_ORDER = 9999999999999;
+
 export type ListName = 'weekly' | 'monthly';
 export type SyncState = 'connecting' | 'live' | 'offline';
 
@@ -115,6 +118,12 @@ export function subscribe(hid: string, apply: Apply) {
     })
       .filter((x) => x.name)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    // Otherwise a Shortcut item would stay above everything added after it.
+    if (linesLive) {
+      const at = Date.now();
+      all.filter((l) => l.order === SHORTCUT_ORDER).forEach((l, i) =>
+        updateDoc(doc(linesCol(hid), l.id), { order: at + i }).catch((e) => console.warn('[kniot] sync', e)));
+    }
     apply.lists(all.filter((l) => l.list === 'weekly').map(strip), all.filter((l) => l.list === 'monthly').map(strip));
   }, () => { linesLive = false; report(); });
   return () => { u1(); u2(); };
